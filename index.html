@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VSGFlix — com API protegida</title>
+<style>
+  :root{--vermelho:#e50914;--fundo:#0f0f12;--painel:#16161c;--muted:#b8b8c0;--verde:#46d369}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fundo);color:#fff;font-family:'Segoe UI',system-ui,sans-serif}
+  button{font:inherit;cursor:pointer}
+  #lateral{position:fixed;inset:0 auto 0 0;width:220px;background:var(--painel);border-right:1px solid #26262e;padding:24px 16px;overflow-y:auto}
+  .logo{font-size:1.8rem;font-weight:900;margin:0 6px 24px}
+  .logo span{color:var(--vermelho)}
+  #lateral nav{display:flex;flex-direction:column;gap:4px}
+  #lateral nav button{background:none;border:0;color:#d8d8de;text-align:left;padding:11px 14px;border-radius:9px;font-weight:600}
+  #lateral nav button:hover{background:#23232c;color:#fff}
+  #lateral nav button.ativo{background:var(--vermelho);color:#fff}
+  .titulo-menu{letter-spacing:3px;font-size:.72rem;font-weight:800;color:var(--muted);margin:26px 8px 10px}
+  #conteudo{margin-left:220px;padding:28px 4%}
+  .busca{display:flex;gap:10px;margin-bottom:26px}
+  .busca input{flex:1;background:rgba(0,0,0,.7);border:1px solid #666;color:#fff;padding:12px 16px;border-radius:8px;font:inherit}
+  .busca button{background:var(--vermelho);color:#fff;border:0;border-radius:8px;padding:12px 22px;font-weight:800}
+  h1{font-size:2rem;margin:0 0 20px}
+  .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px 16px}
+  .card{background:none;border:0;color:#fff;text-align:left;padding:0;transition:transform .25s}
+  .card:hover{transform:scale(1.06)}
+  .card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;display:block;background:#222}
+  .card .nome{display:block;margin-top:8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nota{color:var(--verde);font-weight:800;font-size:.9rem}
+  #aviso{color:var(--muted)}
+  dialog{border:0;border-radius:14px;background:#18181e;color:#fff;padding:0;width:min(94vw,680px);max-height:94vh;overflow:auto}
+  dialog::backdrop{background:rgba(0,0,0,.78)}
+  dialog iframe{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
+  .corpo{padding:22px 30px 32px}
+  .corpo h2{margin:0 0 10px;font-size:1.9rem}
+  .fechar{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(20,20,24,.9);color:#fff;z-index:2}
+  footer{margin-top:44px;color:var(--muted);font-size:.9rem;border-top:1px solid #26262e;padding-top:22px}
+  @media(max-width:900px){
+    #lateral{inset:0 0 auto 0;width:auto;padding:12px 14px}
+    .logo{font-size:1.4rem;margin-bottom:10px}
+    #lateral nav{flex-direction:row;overflow-x:auto}
+    #lateral nav button{white-space:nowrap;background:#23232c;border-radius:999px}
+    .titulo-menu{display:none}
+    #conteudo{margin-left:0;padding-top:150px}
+  }
+</style>
+</head>
+<body>
+<aside id="lateral">
+  <p class="logo">VSG<span>FLIX</span></p>
+  <nav id="menu-secoes">
+    <button data-secao="filmes" class="ativo">🎬 Filmes</button>
+    <button data-secao="series">📺 Séries</button>
+  </nav>
+  <p class="titulo-menu">GÊNEROS</p>
+  <nav id="menu-generos"></nav>
+</aside>
+
+<div id="conteudo">
+  <div class="busca">
+    <input type="search" id="campo" placeholder="Buscar filme ou série...">
+    <button id="btn-busca">Buscar</button>
+  </div>
+  <h1 id="titulo">🎬 Filmes populares</h1>
+  <p id="aviso">Carregando...</p>
+  <div id="grade" class="grade"></div>
+  <footer>Dados: TMDB, buscados por uma função serverless com a chave protegida · VSGJunior tecnologia</footer>
+</div>
+
+<dialog id="detalhes">
+  <button class="fechar" id="btn-fechar" aria-label="Fechar">✕</button>
+  <iframe id="video" title="Trailer" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+  <div class="corpo">
+    <h2 id="d-titulo"></h2>
+    <p><span class="nota" id="d-nota"></span> <span id="d-ano"></span></p>
+    <p id="d-sinopse"></p>
+  </div>
+</dialog>
+
+<script>
+// Repare: aqui NÃO tem chave nenhuma.
+// O site pede para /api/catalogo (nossa função serverless),
+// e ela é que fala com o TMDB usando a chave protegida.
+
+const GENEROS = {28:"Ação",12:"Aventura",16:"Animação",35:"Comédia",80:"Crime",99:"Documentário",18:"Drama",10751:"Família",14:"Fantasia",36:"História",27:"Terror",10402:"Música",9648:"Mistério",10749:"Romance",878:"Ficção científica",10770:"Filme de TV",53:"Suspense",10752:"Guerra",37:"Faroeste",10759:"Ação e aventura",10762:"Kids",10763:"Notícias",10764:"Reality",10765:"Ficção e fantasia",10766:"Novela",10767:"Talk show",10768:"Guerra e política"};
+
+let secao = "filmes";
+let genero = "";
+let itens = [];
+
+const grade = document.getElementById("grade");
+const aviso = document.getElementById("aviso");
+const titulo = document.getElementById("titulo");
+
+function montarGeneros() {
+  const menu = document.getElementById("menu-generos");
+  const ids = [...new Set(itens.flatMap(i => i.genre_ids || []))];
+  menu.innerHTML = "";
+  const todos = document.createElement("button");
+  todos.textContent = "Todos";
+  todos.className = genero === "" ? "ativo" : "";
+  todos.onclick = () => { genero = ""; mostrar(); montarGeneros(); };
+  menu.appendChild(todos);
+  ids.forEach(id => {
+    if (!GENEROS[id]) return;
+    const b = document.createElement("button");
+    b.textContent = GENEROS[id];
+    b.className = genero === id ? "ativo" : "";
+    b.onclick = () => { genero = id; mostrar(); montarGeneros(); };
+    menu.appendChild(b);
+  });
+}
+
+function mostrar() {
+  const lista = genero === "" ? itens : itens.filter(i => (i.genre_ids || []).includes(genero));
+  grade.innerHTML = "";
+  aviso.textContent = lista.length ? "" : "Nada neste gênero agora.";
+  lista.forEach(item => {
+    const nome = item.title || item.name;
+    const btn = document.createElement("button");
+    btn.className = "card";
+    btn.innerHTML = `
+      <img src="https://image.tmdb.org/t/p/w342${item.poster_path}" alt="Cartaz de ${nome}" loading="lazy">
+      <span class="nome">${nome}</span>
+      <span class="nota">★ ${item.vote_average ? item.vote_average.toFixed(1) : "-"}</span>`;
+    btn.onclick = () => abrirDetalhes(item);
+    grade.appendChild(btn);
+  });
+}
+
+async function carregar(tipo, termo) {
+  aviso.textContent = "Carregando...";
+  grade.innerHTML = "";
+  const url = tipo === "busca"
+    ? "/api/catalogo?tipo=busca&q=" + encodeURIComponent(termo)
+    : "/api/catalogo?tipo=" + tipo;
+  try {
+    const resposta = await fetch(url);
+    const dados = await resposta.json();
+    if (!resposta.ok) throw new Error(dados.erro || "Erro na API");
+    itens = (dados.results || []).filter(i => i.poster_path && i.media_type !== "person");
+    genero = "";
+    montarGeneros();
+    mostrar();
+  } catch (e) {
+    aviso.textContent = "Não consegui carregar: " + e.message;
+  }
+}
+
+document.querySelectorAll("#menu-secoes button").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll("#menu-secoes button").forEach(x => x.classList.remove("ativo"));
+    b.classList.add("ativo");
+    secao = b.dataset.secao;
+    titulo.textContent = secao === "filmes" ? "🎬 Filmes populares" : "📺 Séries populares";
+    carregar(secao);
+  };
+});
+
+function buscar() {
+  const termo = document.getElementById("campo").value.trim();
+  if (termo.length < 2) return;
+  titulo.textContent = 'Resultados para "' + termo + '"';
+  carregar("busca", termo);
+}
+document.getElementById("btn-busca").onclick = buscar;
+document.getElementById("campo").addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
+
+const dialogo = document.getElementById("detalhes");
+async function abrirDetalhes(item) {
+  const nome = item.title || item.name;
+  document.getElementById("d-titulo").textContent = nome;
+  document.getElementById("d-nota").textContent = "★ " + (item.vote_average ? item.vote_average.toFixed(1) : "-");
+  const data = item.release_date || item.first_air_date || "";
+  document.getElementById("d-ano").textContent = data ? "· " + data.slice(0, 4) : "";
+  document.getElementById("d-sinopse").textContent = item.overview || "Sem sinopse em português.";
+  const video = document.getElementById("video");
+  video.src = "";
+  dialogo.showModal();
+
+  // Trailer também vem pela função serverless
+  const media = item.media_type || (secao === "series" ? "tv" : "movie");
+  try {
+    const r = await fetch(`/api/catalogo?tipo=trailer&media=${media}&id=${item.id}`);
+    const dados = await r.json();
+    const trailer = (dados.results || []).find(v => v.site === "YouTube" && v.type === "Trailer")
+                 || (dados.results || []).find(v => v.site === "YouTube");
+    if (trailer) video.src = "https://www.youtube-nocookie.com/embed/" + trailer.key + "?autoplay=1&rel=0";
+  } catch (e) { /* sem trailer, tudo bem */ }
+}
+function fechar() {
+  document.getElementById("video").src = "";
+  dialogo.close();
+}
+document.getElementById("btn-fechar").onclick = fechar;
+dialogo.addEventListener("click", e => { if (e.target === dialogo) fechar(); });
+
+carregar("filmes");
+</script>
+</body>
+</html>
