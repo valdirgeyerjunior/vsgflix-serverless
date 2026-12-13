@@ -35,6 +35,12 @@
   .corpo{padding:22px 30px 32px}
   .corpo h2{margin:0 0 10px;font-size:1.9rem}
   .fechar{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(20,20,24,.9);color:#fff;z-index:2}
+  dialog video{width:100%;aspect-ratio:16/9;background:#000;display:block}
+  .onde{margin-top:18px}
+  .onde h3{margin:0 0 10px;font-size:1rem}
+  .servicos{display:flex;gap:10px;flex-wrap:wrap}
+  .servicos a{display:flex;flex-direction:column;align-items:center;gap:5px;color:#fff;text-decoration:none;font-size:.72rem;width:64px;text-align:center}
+  .servicos img{width:48px;height:48px;border-radius:10px}
   footer{margin-top:44px;color:var(--muted);font-size:.9rem;border-top:1px solid #26262e;padding-top:22px}
   @media(max-width:900px){
     #lateral{inset:0 0 auto 0;width:auto;padding:12px 14px}
@@ -52,6 +58,7 @@
   <nav id="menu-secoes">
     <button data-secao="filmes" class="ativo">🎬 Filmes</button>
     <button data-secao="series">📺 Séries</button>
+    <button data-secao="gratis">🍿 Grátis completos</button>
   </nav>
   <p class="titulo-menu">GÊNEROS</p>
   <nav id="menu-generos"></nav>
@@ -71,10 +78,12 @@
 <dialog id="detalhes">
   <button class="fechar" id="btn-fechar" aria-label="Fechar">✕</button>
   <iframe id="video" title="Trailer" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+  <video id="filme" controls playsinline style="display:none"></video>
   <div class="corpo">
     <h2 id="d-titulo"></h2>
     <p><span class="nota" id="d-nota"></span> <span id="d-ano"></span></p>
     <p id="d-sinopse"></p>
+    <div class="onde" id="onde"></div>
   </div>
 </dialog>
 
@@ -84,6 +93,19 @@
 // e ela é que fala com o TMDB usando a chave protegida.
 
 const GENEROS = {28:"Ação",12:"Aventura",16:"Animação",35:"Comédia",80:"Crime",99:"Documentário",18:"Drama",10751:"Família",14:"Fantasia",36:"História",27:"Terror",10402:"Música",9648:"Mistério",10749:"Romance",878:"Ficção científica",10770:"Filme de TV",53:"Suspense",10752:"Guerra",37:"Faroeste",10759:"Ação e aventura",10762:"Kids",10763:"Notícias",10764:"Reality",10765:"Ficção e fantasia",10766:"Novela",10767:"Talk show",10768:"Guerra e política"};
+
+// Filmes clássicos em domínio público (Internet Archive): podem ser
+// exibidos completos e legalmente, direto no player do site.
+const GRATIS = [
+  {titulo:"A Noite dos Mortos-Vivos", ano:1968, genero:"Terror", id:"NightOfTheLivingDead_201508", arquivo:"Night of the Living Dead.mp4", sinopse:"O clássico de George Romero que criou o cinema de zumbis moderno."},
+  {titulo:"Nosferatu", ano:1922, genero:"Terror", id:"fw-murnaus-nosferatu-1922", arquivo:"FW Murnaus Nosferatu 1922.ia.mp4", sinopse:"O vampiro original do cinema, obra-prima do expressionismo alemão."},
+  {titulo:"A Pequena Loja dos Horrores", ano:1960, genero:"Comédia", id:"the-little-shop-of-horrors-1960", arquivo:"The Little Shop of Horrors (1960).mp4", sinopse:"Um florista cria uma planta que se alimenta de gente. Comédia de terror cult."},
+  {titulo:"A Casa dos Maus Espíritos", ano:1959, genero:"Terror", id:"house_on_haunted_hill", arquivo:"house_on_haunted_hill.mp4", sinopse:"Um milionário oferece 10 mil dólares para quem passar a noite numa casa assombrada."},
+  {titulo:"Plano 9 do Espaço Sideral", ano:1957, genero:"Ficção científica", id:"plan.-9.-from.-outer.-space.-1957", arquivo:"Plan 9 From Outer Space (1957)/mp4/Plan.9.From.Outer.Space.1957.mp4", sinopse:"Alienígenas ressuscitam os mortos. O filme B mais famoso da história."},
+  {titulo:"A General", ano:1926, genero:"Comédia", id:"The_General_Buster_Keaton", arquivo:"The_General_512kb.mp4", sinopse:"Buster Keaton numa perseguição de trem inesquecível do cinema mudo."},
+  {titulo:"Sherlock Jr.", ano:1924, genero:"Comédia", id:"sherlock-jr.-1924", arquivo:"Sherlock Jr.1924.mp4", sinopse:"Um projecionista sonha que entra no filme e vira detetive."},
+  {titulo:"Jejum de Amor", ano:1940, genero:"Comédia", id:"his-girl-friday-1940_202507", arquivo:"His Girl Friday (1940).ia.mp4", sinopse:"Comédia rápida de jornalismo com Cary Grant e Rosalind Russell."}
+];
 
 let secao = "filmes";
 let genero = "";
@@ -153,6 +175,23 @@ document.querySelectorAll("#menu-secoes button").forEach(b => {
     document.querySelectorAll("#menu-secoes button").forEach(x => x.classList.remove("ativo"));
     b.classList.add("ativo");
     secao = b.dataset.secao;
+    if (secao === "gratis") {
+      titulo.textContent = "🍿 Filmes completos grátis";
+      aviso.textContent = "Clássicos em domínio público: aperte o play e assista inteiro, legalmente.";
+      document.getElementById("menu-generos").innerHTML = "";
+      grade.innerHTML = "";
+      GRATIS.forEach(f => {
+        const btn = document.createElement("button");
+        btn.className = "card";
+        btn.innerHTML = `
+          <img src="https://archive.org/services/img/${f.id}" alt="Cartaz de ${f.titulo}" loading="lazy">
+          <span class="nome">${f.titulo}</span>
+          <span class="nota">▶ completo · ${f.ano}</span>`;
+        btn.onclick = () => abrirGratis(f);
+        grade.appendChild(btn);
+      });
+      return;
+    }
     titulo.textContent = secao === "filmes" ? "🎬 Filmes populares" : "📺 Séries populares";
     carregar(secao);
   };
@@ -177,10 +216,13 @@ async function abrirDetalhes(item) {
   document.getElementById("d-sinopse").textContent = item.overview || "Sem sinopse em português.";
   const video = document.getElementById("video");
   video.src = "";
+  video.style.display = "block";
+  document.getElementById("filme").style.display = "none";
   dialogo.showModal();
 
   // Trailer também vem pela função serverless
   const media = item.media_type || (secao === "series" ? "tv" : "movie");
+  ondeAssistir(media, item.id);
   try {
     const r = await fetch(`/api/catalogo?tipo=trailer&media=${media}&id=${item.id}`);
     const dados = await r.json();
@@ -189,8 +231,51 @@ async function abrirDetalhes(item) {
     if (trailer) video.src = "https://www.youtube-nocookie.com/embed/" + trailer.key + "?autoplay=1&rel=0";
   } catch (e) { /* sem trailer, tudo bem */ }
 }
+function abrirGratis(f) {
+  document.getElementById("d-titulo").textContent = f.titulo;
+  document.getElementById("d-nota").textContent = "▶ Filme completo";
+  document.getElementById("d-ano").textContent = "· " + f.ano + " · " + f.genero;
+  document.getElementById("d-sinopse").textContent = f.sinopse;
+  document.getElementById("onde").innerHTML = "";
+  const iframe = document.getElementById("video");
+  iframe.src = "";
+  iframe.style.display = "none";
+  const filme = document.getElementById("filme");
+  filme.style.display = "block";
+  filme.src = "https://archive.org/download/" + f.id + "/" + f.arquivo.split("/").map(encodeURIComponent).join("/");
+  dialogo.showModal();
+  filme.play().catch(() => {});
+}
+
+async function ondeAssistir(media, id) {
+  const caixa = document.getElementById("onde");
+  caixa.innerHTML = "";
+  try {
+    const r = await fetch(`/api/catalogo?tipo=onde&media=${media}&id=${id}`);
+    const dados = await r.json();
+    const br = dados.results && dados.results.BR;
+    if (!br) return;
+    const grupos = [["flatrate", "▶ Onde assistir"], ["rent", "Alugar"], ["buy", "Comprar"]];
+    let html = "";
+    for (const [chave, rotulo] of grupos) {
+      const lista = br[chave] || [];
+      if (!lista.length) continue;
+      html += `<h3>${rotulo}</h3><div class="servicos">` + lista.map(p => `
+        <a href="${br.link}" target="_blank" rel="noopener">
+          <img src="https://image.tmdb.org/t/p/w92${p.logo_path}" alt="${p.provider_name}">
+          <span>${p.provider_name}</span>
+        </a>`).join("") + "</div>";
+    }
+    if (html) caixa.innerHTML = html + '<p style="color:#888;font-size:.8rem">Disponibilidade no Brasil via JustWatch/TMDB.</p>';
+  } catch (e) { /* sem dados, tudo bem */ }
+}
+
 function fechar() {
   document.getElementById("video").src = "";
+  const filme = document.getElementById("filme");
+  filme.pause();
+  filme.removeAttribute("src");
+  filme.load();
   dialogo.close();
 }
 document.getElementById("btn-fechar").onclick = fechar;
