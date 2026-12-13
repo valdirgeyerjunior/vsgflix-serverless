@@ -51,6 +51,7 @@
     #conteudo{margin-left:0;padding-top:150px}
   }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 </head>
 <body>
 <aside id="lateral">
@@ -59,6 +60,7 @@
     <button data-secao="filmes" class="ativo">🎬 Filmes</button>
     <button data-secao="series">📺 Séries</button>
     <button data-secao="gratis">🍿 Grátis completos</button>
+    <button data-secao="tv">📡 TV ao vivo</button>
   </nav>
   <p class="titulo-menu">GÊNEROS</p>
   <nav id="menu-generos"></nav>
@@ -71,6 +73,10 @@
   </div>
   <h1 id="titulo">🎬 Filmes populares</h1>
   <p id="aviso">Carregando...</p>
+  <div id="tv-area" style="display:none;margin-bottom:26px">
+    <video id="tv-video" controls playsinline style="width:100%;aspect-ratio:16/9;background:#000;border-radius:12px"></video>
+    <p id="tv-nome" style="font-weight:700;margin:12px 0 0"></p>
+  </div>
   <div id="grade" class="grade"></div>
   <footer>Dados: TMDB, buscados por uma função serverless com a chave protegida · VSGJunior tecnologia</footer>
 </div>
@@ -104,8 +110,49 @@ const GRATIS = [
   {titulo:"Plano 9 do Espaço Sideral", ano:1957, genero:"Ficção científica", id:"plan.-9.-from.-outer.-space.-1957", arquivo:"Plan 9 From Outer Space (1957)/mp4/Plan.9.From.Outer.Space.1957.mp4", sinopse:"Alienígenas ressuscitam os mortos. O filme B mais famoso da história."},
   {titulo:"A General", ano:1926, genero:"Comédia", id:"The_General_Buster_Keaton", arquivo:"The_General_512kb.mp4", sinopse:"Buster Keaton numa perseguição de trem inesquecível do cinema mudo."},
   {titulo:"Sherlock Jr.", ano:1924, genero:"Comédia", id:"sherlock-jr.-1924", arquivo:"Sherlock Jr.1924.mp4", sinopse:"Um projecionista sonha que entra no filme e vira detetive."},
-  {titulo:"Jejum de Amor", ano:1940, genero:"Comédia", id:"his-girl-friday-1940_202507", arquivo:"His Girl Friday (1940).ia.mp4", sinopse:"Comédia rápida de jornalismo com Cary Grant e Rosalind Russell."}
+  {titulo:"Jejum de Amor", ano:1940, genero:"Comédia", id:"his-girl-friday-1940_202507", arquivo:"His Girl Friday (1940).ia.mp4", sinopse:"Comédia rápida de jornalismo com Cary Grant e Rosalind Russell."},
+  {titulo:"O Parque Macabro", ano:1962, genero:"Terror", id:"CarnivalOfSouls_823", arquivo:"MoviePowderPresentsCarnivalOfSouls_512kb.mp4", sinopse:"Depois de um acidente, uma mulher é perseguida por uma figura fantasmagórica. Clássico cult do terror."},
+  {titulo:"Demência 13", ano:1963, genero:"Terror", id:"dementia-13-1963_202312", arquivo:"Dementia 13 (1963).mp4", sinopse:"Primeiro filme de Francis Ford Coppola: um assassino ronda um castelo irlandês."},
+  {titulo:"De Repente", ano:1954, genero:"Suspense", id:"suddenly_201606", arquivo:"suddenly.mp4", sinopse:"Frank Sinatra como um assassino que planeja matar o presidente. Suspense tenso."},
+  {titulo:"Curva do Destino", ano:1945, genero:"Crime", id:"Detour_movie", arquivo:"Detour_512kb.mp4", sinopse:"O filme noir mais famoso feito com quase nada de orçamento."},
+  {titulo:"D.O.A. — Morto ao Chegar", ano:1950, genero:"Crime", id:"d.-o.-a.-1950", arquivo:"D.O.A. (1949).mp4", sinopse:"Um homem envenenado tem poucas horas para descobrir quem o matou."},
+  {titulo:"Meu Filho Godfrey", ano:1936, genero:"Comédia", id:"MyManGodfrey1936", arquivo:"MyManGodfrey1936_512kb.mp4", sinopse:"Uma família rica contrata um mordomo que é mais esperto que todos eles."},
+  {titulo:"Nasce uma Estrela", ano:1937, genero:"Drama", id:"AStarIsBorn", arquivo:"AStarIsBorn_512kb.mp4", sinopse:"A versão original da história da cantora que vira estrela de cinema."},
+  {titulo:"As Viagens de Gulliver", ano:1939, genero:"Animação", id:"gullivers-travels-1939_202312", arquivo:"Gulliver's Travels (1939).ia.mp4", sinopse:"Animação clássica dos irmãos Fleischer, rival da Disney nos anos 30."}
 ];
+
+const CANAIS = [
+  {nome:"TV Brasil", desc:"TV pública brasileira", url:"https://5ad482a77183d.streamlock.net/operacaotbomt.com/operacaotbomt.com/playlist.m3u8"},
+  {nome:"RedeTV! Paraná", desc:"Variedades e notícias", url:"https://tv01.zas.media:1936/redetvparana/redetvparana/playlist.m3u8"},
+  {nome:"Amazon Sat", desc:"Amazônia e variedades", url:"https://amazonsat.brasilstream.com.br/hls/amazonsat/index.m3u8"},
+  {nome:"Boas Novas", desc:"TV aberta", url:"https://cdn.jmvstream.com/w/LVW-9375/LVW9375_6i0wPBCHYc/playlist.m3u8"},
+  {nome:"DW", desc:"Notícias internacionais", url:"https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8"},
+  {nome:"NASA TV", desc:"Espaço e ciência", url:"https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8"},
+  {nome:"Red Bull TV", desc:"Esportes radicais", url:"https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8"},
+  {nome:"Bloomberg", desc:"Economia e negócios", url:"https://www.bloomberg.com/media-manifest/streams/phoenix-us.m3u8"}
+];
+let hls = null;
+function tocarCanal(canal) {
+  const video = document.getElementById("tv-video");
+  document.getElementById("tv-nome").textContent = "📡 " + canal.nome + " — " + canal.desc;
+  if (hls) { hls.destroy(); hls = null; }
+  if (window.Hls && Hls.isSupported()) {
+    hls = new Hls();
+    hls.loadSource(canal.url);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+  } else {
+    video.src = canal.url;
+    video.play().catch(() => {});
+  }
+}
+function pararTV() {
+  const video = document.getElementById("tv-video");
+  if (hls) { hls.destroy(); hls = null; }
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+}
 
 let secao = "filmes";
 let genero = "";
@@ -175,6 +222,26 @@ document.querySelectorAll("#menu-secoes button").forEach(b => {
     document.querySelectorAll("#menu-secoes button").forEach(x => x.classList.remove("ativo"));
     b.classList.add("ativo");
     secao = b.dataset.secao;
+    document.getElementById("tv-area").style.display = secao === "tv" ? "block" : "none";
+    if (secao !== "tv") pararTV();
+    if (secao === "tv") {
+      titulo.textContent = "📡 TV ao vivo";
+      aviso.textContent = "Canais gratuitos transmitindo agora. Toque num canal para assistir.";
+      document.getElementById("menu-generos").innerHTML = "";
+      grade.innerHTML = "";
+      CANAIS.forEach(canal => {
+        const btn = document.createElement("button");
+        btn.className = "card";
+        btn.innerHTML = `
+          <span style="display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;background:linear-gradient(135deg,#1c1c24,#2a0a0d);border-radius:10px;font-size:2rem">📡</span>
+          <span class="nome">${canal.nome}</span>
+          <span class="nota">${canal.desc}</span>`;
+        btn.onclick = () => { tocarCanal(canal); window.scrollTo({top:0, behavior:"smooth"}); };
+        grade.appendChild(btn);
+      });
+      tocarCanal(CANAIS[0]);
+      return;
+    }
     if (secao === "gratis") {
       titulo.textContent = "🍿 Filmes completos grátis";
       aviso.textContent = "Clássicos em domínio público: aperte o play e assista inteiro, legalmente.";
