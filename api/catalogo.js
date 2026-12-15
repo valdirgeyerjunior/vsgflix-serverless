@@ -14,13 +14,22 @@ export default async function handler(req, res) {
     return res.status(500).json({ erro: "Chave TMDB_API_KEY não configurada na Vercel." });
   }
 
-  const { tipo, q, media, id } = req.query;
+  const { tipo, q, media, id, pagina, lista } = req.query;
+  const pag = Math.min(Math.max(parseInt(pagina) || 1, 1), 20);
   const base = "https://api.themoviedb.org/3";
   const comum = `api_key=${chave}&language=pt-BR`;
 
+  // Listas: filmes = populares | cartaz | avaliados
+  //         series = populares | noar | avaliadas
+  const listas = {
+    filmes: { populares: "movie/popular", cartaz: "movie/now_playing", avaliados: "movie/top_rated" },
+    series: { populares: "tv/popular", noar: "tv/on_the_air", avaliadas: "tv/top_rated" }
+  };
+
   let endereco;
-  if (tipo === "series") {
-    endereco = `${base}/tv/popular?${comum}`;
+  if (tipo === "series" || tipo === "filmes") {
+    const caminho = listas[tipo][lista] || listas[tipo].populares;
+    endereco = `${base}/${caminho}?${comum}&page=${pag}`;
   } else if (tipo === "busca" && q) {
     endereco = `${base}/search/multi?${comum}&query=${encodeURIComponent(q)}`;
   } else if (tipo === "trailer" && media && id) {
@@ -29,7 +38,7 @@ export default async function handler(req, res) {
     // Onde assistir: serviços de streaming/aluguel no Brasil
     endereco = `${base}/${media}/${id}/watch/providers?api_key=${chave}`;
   } else {
-    endereco = `${base}/movie/popular?${comum}`;
+    endereco = `${base}/movie/popular?${comum}&page=${pag}`;
   }
 
   try {
