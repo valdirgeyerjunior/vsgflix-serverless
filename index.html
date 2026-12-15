@@ -101,7 +101,7 @@
   </div>
   <div id="grade" class="grade"></div>
   <button id="mais" style="display:none">Carregar mais</button>
-  <footer>Dados: TMDB, buscados por uma função serverless com a chave protegida · VSGJunior tecnologia</footer>
+  <footer>Dados: TMDB (chave protegida numa função serverless), MyAnimeList/Jikan, Internet Archive, TVmaze e iTunes · VSGJunior tecnologia</footer>
 </div>
 
 <dialog id="detalhes">
@@ -313,6 +313,14 @@ document.querySelectorAll("#menu-secoes button").forEach(b => {
     document.getElementById("mais").style.display = "none";
     listaAtual = "populares";
     montarChips();
+    // Gêneros só fazem sentido em Filmes/Séries (dados do TMDB);
+    // nas outras seções o menu de gêneros some para não trocar a grade.
+    if (secao !== "filmes" && secao !== "series") {
+      document.getElementById("menu-generos").innerHTML = "";
+    }
+    // O botão "Carregar mais" volta ao comportamento padrão (Filmes/Séries);
+    // o Acervo clássico troca o clique dele quando é aberto.
+    document.getElementById("mais").onclick = () => { paginaAtual++; carregar(secao, null, true); };
     if (secao !== "tv") pararTV();
     if (secao === "tv") {
       titulo.textContent = "📡 TV ao vivo";
