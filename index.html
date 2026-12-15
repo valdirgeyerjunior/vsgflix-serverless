@@ -64,6 +64,8 @@
     <button data-secao="filmes" class="ativo">🎬 Filmes</button>
     <button data-secao="series">📺 Séries</button>
     <button data-secao="gratis">🍿 Grátis completos</button>
+    <button data-secao="desenhos">🎨 Desenhos clássicos</button>
+    <button data-secao="classicas">📺 Séries clássicas</button>
     <button data-secao="tv">📡 TV ao vivo</button>
   </nav>
   <p class="titulo-menu">GÊNEROS</p>
@@ -139,6 +141,29 @@ const GRATIS = [
   {titulo:"Almas Perversas", ano:1945, genero:"Crime", id:"scarlet-street-1945", arquivo:"Scarlet Street (1945).mp4", sinopse:"Fritz Lang no noir definitivo: um pintor amador cai nas mãos de uma golpista."}
 ];
 
+// Desenhos e series classicas em dominio publico (Internet Archive)
+const DESENHOS = [
+  {titulo:"Popeye para Presidente", ano:1956, genero:"Desenho", id:"Popeye_forPresident", arquivo:"Popeye_forPresident_512kb.mp4", sinopse:"Popeye e Brutus disputam a presidência no desenho clássico da Famous Studios."},
+  {titulo:"Popeye Patriota", ano:1957, genero:"Desenho", id:"popeye_patriotic_popeye", arquivo:"popeye_patriotic_popeye_512kb.mp4", sinopse:"Os sobrinhos do Popeye aprendem sobre o 4 de julho com fogos e espinafre."},
+  {titulo:"Popeye Detetive", ano:1954, genero:"Desenho", id:"popeye_private_eye_popeye", arquivo:"popeye_private_eye_popeye_512kb.mp4", sinopse:"Popeye vira detetive particular para proteger a Olívia Palito."},
+  {titulo:"Superman (1941)", ano:1941, genero:"Desenho", id:"superman_1941", arquivo:"superman_1941_512kb.mp4", sinopse:"O primeiro desenho do Superman, dos irmãos Fleischer, contra um cientista maluco."},
+  {titulo:"Superman: Monstros Mecânicos", ano:1941, genero:"Desenho", id:"superman_the_mechanical_monsters", arquivo:"superman_the_mechanical_monsters_512kb.mp4", sinopse:"Robôs gigantes assaltam um banco e sequestram a Lois Lane."},
+  {titulo:"Superman: Terremoto Elétrico", ano:1942, genero:"Desenho", id:"superman_electric_earthquake", arquivo:"superman_electric_earthquake_512kb.mp4", sinopse:"Um inventor ameaça destruir Manhattan com uma máquina de terremotos."},
+  {titulo:"Betty Boop: Branca de Neve", ano:1933, genero:"Desenho", id:"bb_snow_white", arquivo:"bb_snow_white_512kb.mp4", sinopse:"A versão surreal da Branca de Neve com Betty Boop e Cab Calloway."},
+  {titulo:"Betty Boop: Minnie the Moocher", ano:1932, genero:"Desenho", id:"bb_minnie_the_moocher", arquivo:"bb_minnie_the_moocher_512kb.mp4", sinopse:"Betty foge de casa e encontra fantasmas dançando jazz."}
+];
+const CLASSICAS = [
+  {titulo:"Bonanza — The Trail Gang", ano:1960, genero:"Faroeste", id:"Bonanza_-_The_Trail_Gang", arquivo:"Bonanza_-_The_Trail_Gang_512kb.mp4", sinopse:"A família Cartwright enfrenta uma quadrilha no episódio clássico de Bonanza."},
+  {titulo:"Bonanza — Day of Reckoning", ano:1960, genero:"Faroeste", id:"Bonanza_-_Day_Of_Reckoning", arquivo:"Bonanza_-_Day_Of_Reckoning_512kb.mp4", sinopse:"Um episódio em domínio público da série de faroeste mais famosa da TV."},
+  {titulo:"Dragnet — The Human Bomb", ano:1952, genero:"Policial", id:"DragnetTheHumanBomb", arquivo:"DragnetTheHumanBomb_512kb.mp4", sinopse:"O sargento Friday negocia com um homem-bomba. Policial clássico dos anos 50."},
+  {titulo:"A Família Buscapé — Ep. 1", ano:1962, genero:"Comédia", id:"Beverly_Hillbillies_Ep01_The_Clampetts_Strike_Oil", arquivo:"BH01_The_Clampetts_Strike_Oil_512kb.mp4", sinopse:"Os Clampett encontram petróleo e ficam milionários: o primeiro episódio."},
+  {titulo:"A Família Buscapé — Natal em Casa", ano:1962, genero:"Comédia", id:"Beverly_Hillbillies_Ep13_Home_For_Christmas", arquivo:"BH13_Home_For_Christmas_512kb.mp4", sinopse:"Episódio de Natal da família caipira mais rica de Beverly Hills."},
+  {titulo:"O Cavaleiro Solitário — A Chegada", ano:1949, genero:"Faroeste", id:"enter_the_lone_ranger", arquivo:"enter_the_lone_ranger_512kb.mp4", sinopse:"O primeiro episódio do Lone Ranger, com Tonto salvando o herói mascarado."},
+  {titulo:"O Cavaleiro Solitário — Legião de Veteranos", ano:1949, genero:"Faroeste", id:"LegionOfOldTimers1949", arquivo:"LegionOfOldTimers1949.mp4", sinopse:"O Cavaleiro Solitário reúne velhos pistoleiros para uma última missão."},
+  {titulo:"Sherlock Holmes — A Bailarina Tímida", ano:1954, genero:"Mistério", id:"SherlockHolmes-TheCaseoftheShyBallerina", arquivo:"TheCaseoftheShyBallerina_512kb.mp4", sinopse:"Holmes e Watson investigam um caso em Paris na série dos anos 50."},
+  {titulo:"Sherlock Holmes — O Caso de Lady Beryl", ano:1954, genero:"Mistério", id:"SherlockHolmes-TheCaseofLadyBeryl", arquivo:"TheCaseofLadyBeryl_512kb.mp4", sinopse:"Um roubo de joias leva Holmes a uma mansão cheia de segredos."}
+];
+
 const CANAIS = [
   {nome:"TV Brasil", desc:"TV pública brasileira", url:"https://5ad482a77183d.streamlock.net/operacaotbomt.com/operacaotbomt.com/playlist.m3u8"},
   {nome:"RedeTV! Paraná", desc:"Variedades e notícias", url:"https://tv01.zas.media:1936/redetvparana/redetvparana/playlist.m3u8"},
@@ -147,7 +172,10 @@ const CANAIS = [
   {nome:"DW", desc:"Notícias internacionais", url:"https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8"},
   {nome:"NASA TV", desc:"Espaço e ciência", url:"https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8"},
   {nome:"Red Bull TV", desc:"Esportes radicais", url:"https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8"},
-  {nome:"Bloomberg", desc:"Economia e negócios", url:"https://www.bloomberg.com/media-manifest/streams/phoenix-us.m3u8"}
+  {nome:"Bloomberg", desc:"Economia e negócios", url:"https://www.bloomberg.com/media-manifest/streams/phoenix-us.m3u8"},
+  {nome:"TV Câmara", desc:"Câmara dos Deputados ao vivo", url:"https://stream3.camara.gov.br/tv1/manifest.m3u8"},
+  {nome:"Cultura Fast", desc:"TV Cultura: cultura e educação", url:"https://fpa-gateway.tvcultura.com.br:8181/memfs/606caef0-a290-413d-9f1f-8fcdb3a73831.m3u8"},
+  {nome:"New Brasil", desc:"Variedades brasileiras", url:"https://dfr80qz435crc.cloudfront.net/EFGH/Amagi/NewCo/New_Brasil_BR/New_Brasil.m3u8"}
 ];
 let hls = null;
 function tocarCanal(canal) {
@@ -288,12 +316,18 @@ document.querySelectorAll("#menu-secoes button").forEach(b => {
       tocarCanal(CANAIS[0]);
       return;
     }
-    if (secao === "gratis") {
-      titulo.textContent = "🍿 Filmes completos grátis";
-      aviso.textContent = "Clássicos em domínio público: aperte o play e assista inteiro, legalmente.";
+    if (secao === "gratis" || secao === "desenhos" || secao === "classicas") {
+      const listasArquivo = {
+        gratis: ["🍿 Filmes completos grátis", "Clássicos em domínio público: aperte o play e assista inteiro, legalmente.", GRATIS],
+        desenhos: ["🎨 Desenhos clássicos", "Animações em domínio público: Popeye, Superman, Betty Boop e mais, completos no play.", DESENHOS],
+        classicas: ["📺 Séries clássicas grátis", "Episódios completos de séries clássicas em domínio público, legalmente.", CLASSICAS]
+      };
+      const [tit, av, lista] = listasArquivo[secao];
+      titulo.textContent = tit;
+      aviso.textContent = av;
       document.getElementById("menu-generos").innerHTML = "";
       grade.innerHTML = "";
-      GRATIS.forEach(f => {
+      lista.forEach(f => {
         const btn = document.createElement("button");
         btn.className = "card";
         btn.innerHTML = `
