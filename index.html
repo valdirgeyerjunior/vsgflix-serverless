@@ -41,6 +41,10 @@
   .servicos{display:flex;gap:10px;flex-wrap:wrap}
   .servicos a{display:flex;flex-direction:column;align-items:center;gap:5px;color:#fff;text-decoration:none;font-size:.72rem;width:64px;text-align:center}
   .servicos img{width:48px;height:48px;border-radius:10px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 22px}
+  .chips button{background:#23232c;color:#d8d8de;border:0;border-radius:999px;padding:8px 16px;font-weight:700}
+  .chips button.ativo{background:var(--vermelho);color:#fff}
+  #mais{display:block;margin:30px auto 0;background:var(--vermelho);color:#fff;border:0;border-radius:999px;padding:13px 34px;font-weight:800}
   footer{margin-top:44px;color:var(--muted);font-size:.9rem;border-top:1px solid #26262e;padding-top:22px}
   @media(max-width:900px){
     #lateral{inset:0 0 auto 0;width:auto;padding:12px 14px}
@@ -71,13 +75,15 @@
     <input type="search" id="campo" placeholder="Buscar filme ou série...">
     <button id="btn-busca">Buscar</button>
   </div>
-  <h1 id="titulo">🎬 Filmes populares</h1>
+  <h1 id="titulo">🎬 Filmes</h1>
+  <div class="chips" id="chips"></div>
   <p id="aviso">Carregando...</p>
   <div id="tv-area" style="display:none;margin-bottom:26px">
     <video id="tv-video" controls playsinline style="width:100%;aspect-ratio:16/9;background:#000;border-radius:12px"></video>
     <p id="tv-nome" style="font-weight:700;margin:12px 0 0"></p>
   </div>
   <div id="grade" class="grade"></div>
+  <button id="mais" style="display:none">Carregar mais</button>
   <footer>Dados: TMDB, buscados por uma função serverless com a chave protegida · VSGJunior tecnologia</footer>
 </div>
 
@@ -118,7 +124,15 @@ const GRATIS = [
   {titulo:"D.O.A. — Morto ao Chegar", ano:1950, genero:"Crime", id:"d.-o.-a.-1950", arquivo:"D.O.A. (1949).mp4", sinopse:"Um homem envenenado tem poucas horas para descobrir quem o matou."},
   {titulo:"Meu Filho Godfrey", ano:1936, genero:"Comédia", id:"MyManGodfrey1936", arquivo:"MyManGodfrey1936_512kb.mp4", sinopse:"Uma família rica contrata um mordomo que é mais esperto que todos eles."},
   {titulo:"Nasce uma Estrela", ano:1937, genero:"Drama", id:"AStarIsBorn", arquivo:"AStarIsBorn_512kb.mp4", sinopse:"A versão original da história da cantora que vira estrela de cinema."},
-  {titulo:"As Viagens de Gulliver", ano:1939, genero:"Animação", id:"gullivers-travels-1939_202312", arquivo:"Gulliver's Travels (1939).ia.mp4", sinopse:"Animação clássica dos irmãos Fleischer, rival da Disney nos anos 30."}
+  {titulo:"As Viagens de Gulliver", ano:1939, genero:"Animação", id:"gullivers-travels-1939_202312", arquivo:"Gulliver's Travels (1939).ia.mp4", sinopse:"Animação clássica dos irmãos Fleischer, rival da Disney nos anos 30."},
+  {titulo:"O Último Homem na Terra", ano:1964, genero:"Terror", id:"the-last-man-on-earth-1964_202312", arquivo:"The Last Man on Earth (1964).mp4", sinopse:"Vincent Price é o único sobrevivente de uma praga que transformou todos em vampiros."},
+  {titulo:"Zumbi Branco", ano:1932, genero:"Terror", id:"WhiteZombie1932", arquivo:"WhiteZombie_512kb.mp4", sinopse:"Bela Lugosi como o feiticeiro que cria zumbis no Haiti. O primeiro filme de zumbi da história."},
+  {titulo:"O Fantasma da Ópera", ano:1925, genero:"Terror", id:"ThePhantomOfTheOpera_201612", arquivo:"The Phantom of the Opera.mp4", sinopse:"Lon Chaney no clássico mudo do fantasma que assombra a ópera de Paris."},
+  {titulo:"O Diabo Riu por Último", ano:1953, genero:"Aventura", id:"beat-the-devil-1953_202401", arquivo:"Beat the Devil (1953).ia.mp4", sinopse:"Humphrey Bogart numa aventura de golpes e trapaças na Itália."},
+  {titulo:"O Estranho", ano:1946, genero:"Suspense", id:"the-stranger-1946", arquivo:"The Stranger (1946).mp4", sinopse:"Orson Welles dirige e atua: um criminoso de guerra escondido numa cidadezinha americana."},
+  {titulo:"Anjo e o Bandido", ano:1947, genero:"Faroeste", id:"angel-and-the-badman-1947_202503", arquivo:"Angel and the Badman (1947).mp4", sinopse:"John Wayne como o pistoleiro ferido que é acolhido por uma família pacifista."},
+  {titulo:"O Terror", ano:1963, genero:"Terror", id:"the-terror-1963_202505", arquivo:"The Terror (1963).mp4", sinopse:"Boris Karloff e um jovem Jack Nicholson num castelo assombrado de Roger Corman."},
+  {titulo:"Almas Perversas", ano:1945, genero:"Crime", id:"scarlet-street-1945", arquivo:"Scarlet Street (1945).mp4", sinopse:"Fritz Lang no noir definitivo: um pintor amador cai nas mãos de uma golpista."}
 ];
 
 const CANAIS = [
@@ -157,6 +171,23 @@ function pararTV() {
 let secao = "filmes";
 let genero = "";
 let itens = [];
+let listaAtual = "populares";
+let paginaAtual = 1;
+const LISTAS = {
+  filmes: [["populares","🔥 Populares"],["cartaz","🎟️ Em cartaz"],["avaliados","⭐ Mais bem avaliados"]],
+  series: [["populares","🔥 Populares"],["noar","📡 No ar agora"],["avaliadas","⭐ Mais bem avaliadas"]]
+};
+function montarChips() {
+  const caixa = document.getElementById("chips");
+  caixa.innerHTML = "";
+  (LISTAS[secao] || []).forEach(([valor, rotulo]) => {
+    const b = document.createElement("button");
+    b.textContent = rotulo;
+    b.className = listaAtual === valor ? "ativo" : "";
+    b.onclick = () => { listaAtual = valor; montarChips(); carregar(secao); };
+    caixa.appendChild(b);
+  });
+}
 
 const grade = document.getElementById("grade");
 const aviso = document.getElementById("aviso");
@@ -198,24 +229,32 @@ function mostrar() {
   });
 }
 
-async function carregar(tipo, termo) {
-  aviso.textContent = "Carregando...";
-  grade.innerHTML = "";
+async function carregar(tipo, termo, acrescentar) {
+  if (!acrescentar) { aviso.textContent = "Carregando..."; grade.innerHTML = ""; paginaAtual = 1; }
   const url = tipo === "busca"
     ? "/api/catalogo?tipo=busca&q=" + encodeURIComponent(termo)
-    : "/api/catalogo?tipo=" + tipo;
+    : "/api/catalogo?tipo=" + tipo + "&lista=" + listaAtual + "&pagina=" + paginaAtual;
   try {
     const resposta = await fetch(url);
     const dados = await resposta.json();
     if (!resposta.ok) throw new Error(dados.erro || "Erro na API");
-    itens = (dados.results || []).filter(i => i.poster_path && i.media_type !== "person");
-    genero = "";
+    const novos = (dados.results || []).filter(i => i.poster_path && i.media_type !== "person");
+    if (acrescentar) {
+      const vistos = new Set(itens.map(i => i.id));
+      itens = itens.concat(novos.filter(i => !vistos.has(i.id)));
+    } else {
+      itens = novos;
+      genero = "";
+    }
     montarGeneros();
     mostrar();
+    document.getElementById("mais").style.display =
+      (tipo !== "busca" && dados.page < dados.total_pages) ? "block" : "none";
   } catch (e) {
     aviso.textContent = "Não consegui carregar: " + e.message;
   }
 }
+document.getElementById("mais").onclick = () => { paginaAtual++; carregar(secao, null, true); };
 
 document.querySelectorAll("#menu-secoes button").forEach(b => {
   b.onclick = () => {
@@ -223,6 +262,9 @@ document.querySelectorAll("#menu-secoes button").forEach(b => {
     b.classList.add("ativo");
     secao = b.dataset.secao;
     document.getElementById("tv-area").style.display = secao === "tv" ? "block" : "none";
+    document.getElementById("mais").style.display = "none";
+    listaAtual = "populares";
+    montarChips();
     if (secao !== "tv") pararTV();
     if (secao === "tv") {
       titulo.textContent = "📡 TV ao vivo";
@@ -259,7 +301,7 @@ document.querySelectorAll("#menu-secoes button").forEach(b => {
       });
       return;
     }
-    titulo.textContent = secao === "filmes" ? "🎬 Filmes populares" : "📺 Séries populares";
+    titulo.textContent = secao === "filmes" ? "🎬 Filmes" : "📺 Séries";
     carregar(secao);
   };
 });
@@ -268,6 +310,7 @@ function buscar() {
   const termo = document.getElementById("campo").value.trim();
   if (termo.length < 2) return;
   titulo.textContent = 'Resultados para "' + termo + '"';
+  document.getElementById("chips").innerHTML = "";
   carregar("busca", termo);
 }
 document.getElementById("btn-busca").onclick = buscar;
@@ -348,6 +391,7 @@ function fechar() {
 document.getElementById("btn-fechar").onclick = fechar;
 dialogo.addEventListener("click", e => { if (e.target === dialogo) fechar(); });
 
+montarChips();
 carregar("filmes");
 </script>
 </body>
