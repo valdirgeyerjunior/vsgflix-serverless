@@ -67,6 +67,10 @@
     <button data-secao="desenhos">🎨 Desenhos clássicos</button>
     <button data-secao="classicas">📺 Séries clássicas</button>
     <button data-secao="tv">📡 TV ao vivo</button>
+    <button data-secao="animes">🎌 Animes</button>
+    <button data-secao="acervo">🏛️ Acervo clássico</button>
+    <button data-secao="tvmaze">📺 Séries (TVmaze)</button>
+    <button data-secao="podcasts">🎙️ Podcasts</button>
   </nav>
   <p class="titulo-menu">GÊNEROS</p>
   <nav id="menu-generos"></nav>
@@ -97,6 +101,7 @@
     <p style="position:absolute;inset:auto 0 0 0;margin:0;padding:26px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.85));font-weight:700">🎬 Sem trailer disponível para este título — veja abaixo onde assistir.</p>
   </div>
   <video id="filme" controls playsinline style="display:none"></video>
+  <audio id="audio" controls style="display:none;width:100%;padding:18px 18px 0"></audio>
   <div class="corpo">
     <h2 id="d-titulo"></h2>
     <p><span class="nota" id="d-nota"></span> <span id="d-ano"></span></p>
@@ -339,6 +344,10 @@ document.querySelectorAll("#menu-secoes button").forEach(b => {
       });
       return;
     }
+    if (secao === "animes") return carregarAnimes();
+    if (secao === "acervo") return carregarAcervo(false);
+    if (secao === "tvmaze") return carregarTVmaze();
+    if (secao === "podcasts") return carregarPodcasts();
     titulo.textContent = secao === "filmes" ? "🎬 Filmes" : "📺 Séries";
     carregar(secao);
   };
@@ -354,6 +363,146 @@ function buscar() {
 document.getElementById("btn-busca").onclick = buscar;
 document.getElementById("campo").addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
 
+// ===== APIs gratuitas extras (sem chave, chamadas direto do navegador) =====
+function cartao(img, nome, detalhe, aoClicar) {
+  const btn = document.createElement("button");
+  btn.className = "card";
+  btn.innerHTML = `<img src="${img}" alt="Cartaz de ${nome}" loading="lazy">
+    <span class="nome">${nome}</span><span class="nota">${detalhe}</span>`;
+  btn.onclick = aoClicar;
+  grade.appendChild(btn);
+}
+function abrirGenerico(titulo, nota, ano, sinopse, imagemFundo, youtubeId) {
+  document.getElementById("d-titulo").textContent = titulo;
+  document.getElementById("d-nota").textContent = nota;
+  document.getElementById("d-ano").textContent = ano ? "· " + ano : "";
+  document.getElementById("d-sinopse").textContent = sinopse || "Sem sinopse.";
+  document.getElementById("onde").innerHTML = "";
+  document.getElementById("filme").style.display = "none";
+  document.getElementById("audio").style.display = "none";
+  const video = document.getElementById("video");
+  if (youtubeId) {
+    video.style.display = "block";
+    document.getElementById("sem-trailer").style.display = "none";
+    video.src = "https://www.youtube-nocookie.com/embed/" + youtubeId + "?autoplay=1&rel=0";
+  } else {
+    video.src = "";
+    video.style.display = "none";
+    document.getElementById("d-fundo").src = imagemFundo;
+    document.getElementById("sem-trailer").style.display = "block";
+  }
+  dialogo.showModal();
+}
+
+async function carregarAnimes() {
+  titulo.textContent = "🎌 Animes mais populares";
+  aviso.textContent = "Carregando animes (MyAnimeList)...";
+  grade.innerHTML = "";
+  try {
+    const r = await fetch("https://api.jikan.moe/v4/top/anime?limit=24");
+    const dados = await r.json();
+    aviso.textContent = "Os animes mais bem avaliados do MyAnimeList, com trailer quando disponível.";
+    (dados.data || []).forEach(a => {
+      const nome = a.title;
+      cartao(a.images.jpg.image_url, nome, "★ " + (a.score || "-") + " · " + (a.year || ""),
+        () => abrirGenerico(nome, "★ " + (a.score || "-"), a.year,
+          (a.synopsis || "").slice(0, 600), a.images.jpg.large_image_url,
+          a.trailer && a.trailer.youtube_id));
+    });
+  } catch (e) { aviso.textContent = "Não consegui carregar os animes agora. Tente de novo em instantes."; }
+}
+
+let paginaAcervo = 1;
+async function carregarAcervo(acrescentar) {
+  titulo.textContent = "🏛️ Acervo clássico completo";
+  if (!acrescentar) { grade.innerHTML = ""; paginaAcervo = 1; }
+  aviso.textContent = "Buscando no Internet Archive...";
+  const q = encodeURIComponent("collection:feature_films AND mediatype:movies");
+  const url = `https://archive.org/advancedsearch.php?q=${q}&fl[]=identifier,title,year,description&sort[]=downloads+desc&rows=24&page=${paginaAcervo}&output=json`;
+  try {
+    const r = await fetch(url);
+    const dados = await r.json();
+    aviso.textContent = "Milhares de filmes clássicos em domínio público, direto do Internet Archive. Toque para assistir completo.";
+    (dados.response.docs || []).forEach(f => {
+      cartao("https://archive.org/services/img/" + f.identifier, f.title || f.identifier,
+        "▶ completo · " + (f.year || ""), () => abrirAcervo(f));
+    });
+    document.getElementById("mais").style.display = "block";
+    document.getElementById("mais").onclick = () => { paginaAcervo++; carregarAcervo(true); };
+  } catch (e) { aviso.textContent = "Não consegui buscar no acervo agora."; }
+}
+async function abrirAcervo(f) {
+  abrirGenerico(f.title || f.identifier, "▶ Filme completo", f.year,
+    Array.isArray(f.description) ? f.description[0] : (f.description || "Clássico em domínio público."),
+    "https://archive.org/services/img/" + f.identifier, null);
+  try {
+    const r = await fetch("https://archive.org/metadata/" + f.identifier);
+    const dados = await r.json();
+    const mp4s = (dados.files || []).filter(x => x.name.toLowerCase().endsWith(".mp4"))
+      .sort((a, b) => (a.size || 0) - (b.size || 0));
+    if (mp4s.length) {
+      document.getElementById("sem-trailer").style.display = "none";
+      const filme = document.getElementById("filme");
+      filme.style.display = "block";
+      filme.src = "https://archive.org/download/" + f.identifier + "/" +
+        mp4s[0].name.split("/").map(encodeURIComponent).join("/");
+      filme.play().catch(() => {});
+    }
+  } catch (e) { /* mantem a imagem */ }
+}
+
+async function carregarTVmaze() {
+  titulo.textContent = "📺 Séries (TVmaze)";
+  aviso.textContent = "Carregando séries...";
+  grade.innerHTML = "";
+  try {
+    const r = await fetch("https://api.tvmaze.com/shows?page=1");
+    const dados = await r.json();
+    const lista = dados.filter(x => x.image).sort((a, b) =>
+      ((b.rating && b.rating.average) || 0) - ((a.rating && a.rating.average) || 0)).slice(0, 48);
+    aviso.textContent = "Séries do catálogo TVmaze, ordenadas pela nota.";
+    lista.forEach(x => {
+      const sinopse = (x.summary || "").replace(/<[^>]+>/g, "");
+      cartao(x.image.medium, x.name, "★ " + ((x.rating && x.rating.average) || "-"),
+        () => abrirGenerico(x.name, "★ " + ((x.rating && x.rating.average) || "-"),
+          (x.premiered || "").slice(0, 4), sinopse.slice(0, 600),
+          x.image.original, null));
+    });
+  } catch (e) { aviso.textContent = "Não consegui carregar as séries agora."; }
+}
+
+async function carregarPodcasts() {
+  titulo.textContent = "🎙️ Podcasts";
+  aviso.textContent = "Carregando podcasts...";
+  grade.innerHTML = "";
+  try {
+    const r = await fetch("https://itunes.apple.com/search?term=tecnologia&media=podcast&limit=24&country=BR&lang=pt_br");
+    const dados = await r.json();
+    aviso.textContent = "Podcasts de tecnologia em português. Toque para ouvir o episódio mais recente.";
+    (dados.results || []).forEach(pod => {
+      cartao(pod.artworkUrl600 || pod.artworkUrl100, pod.collectionName, pod.artistName || "",
+        () => abrirPodcast(pod));
+    });
+  } catch (e) { aviso.textContent = "Não consegui carregar os podcasts agora."; }
+}
+async function abrirPodcast(pod) {
+  abrirGenerico(pod.collectionName, "🎙️ Podcast", "", "De " + (pod.artistName || "") +
+    ". Buscando o episódio mais recente...", pod.artworkUrl600 || pod.artworkUrl100, null);
+  try {
+    const r = await fetch("https://itunes.apple.com/lookup?id=" + pod.collectionId +
+      "&media=podcast&entity=podcastEpisode&limit=1&country=BR");
+    const dados = await r.json();
+    const ep = (dados.results || []).find(x => x.episodeUrl);
+    if (ep) {
+      document.getElementById("d-sinopse").textContent =
+        ep.trackName + " — " + (ep.description || "").slice(0, 400);
+      const audio = document.getElementById("audio");
+      audio.style.display = "block";
+      audio.src = ep.episodeUrl;
+    }
+  } catch (e) { /* sem episodio */ }
+}
+
 const dialogo = document.getElementById("detalhes");
 async function abrirDetalhes(item) {
   const nome = item.title || item.name;
@@ -367,6 +516,7 @@ async function abrirDetalhes(item) {
   video.style.display = "block";
   document.getElementById("sem-trailer").style.display = "none";
   document.getElementById("filme").style.display = "none";
+  document.getElementById("audio").style.display = "none";
   dialogo.showModal();
 
   // Trailer também vem pela função serverless
@@ -433,6 +583,9 @@ function fechar() {
   filme.pause();
   filme.removeAttribute("src");
   filme.load();
+  const audio = document.getElementById("audio");
+  audio.pause();
+  audio.removeAttribute("src");
   dialogo.close();
 }
 document.getElementById("btn-fechar").onclick = fechar;
