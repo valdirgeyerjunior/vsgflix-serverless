@@ -7,7 +7,7 @@
 <style>
   :root{--vermelho:#e50914;--fundo:#0f0f12;--painel:#16161c;--muted:#b8b8c0;--verde:#46d369}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--fundo);color:#fff;font-family:'Segoe UI',system-ui,sans-serif}
+  body{margin:0;background:var(--fundo);color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow-x:hidden}
   button{font:inherit;cursor:pointer}
   #lateral{position:fixed;inset:0 auto 0 0;width:220px;background:var(--painel);border-right:1px solid #26262e;padding:24px 16px;overflow-y:auto}
   .logo{font-size:1.8rem;font-weight:900;margin:0 6px 24px}
@@ -29,7 +29,7 @@
   .card .nome{display:block;margin-top:8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nota{color:var(--verde);font-weight:800;font-size:.9rem}
   #aviso{color:var(--muted)}
-  dialog{border:0;border-radius:14px;background:#18181e;color:#fff;padding:0;width:min(94vw,560px);max-height:92vh;overflow:auto;margin:auto}
+  dialog{border:0;border-radius:14px;background:#18181e;color:#fff;padding:0;width:min(94vw,560px);max-height:92dvh;overflow:auto;position:fixed;inset:0;margin:auto;height:fit-content}
   dialog::backdrop{background:rgba(0,0,0,.78)}
   dialog iframe{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
   .corpo{padding:20px 24px 28px;font-size:.98rem;line-height:1.5}
