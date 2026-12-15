@@ -42,7 +42,14 @@ export default async function handler(req, res) {
   }
 
   try {
-    const resposta = await fetch(endereco);
+    let resposta = await fetch(endereco);
+    if (tipo === "trailer") {
+      const dados = await resposta.clone().json().catch(() => ({}));
+      if (!dados.results || dados.results.length === 0) {
+        // Sem trailer em portugues: tenta em qualquer idioma
+        resposta = await fetch(`${base}/${media}/${id}/videos?api_key=${chave}`);
+      }
+    }
     const dados = await resposta.json();
     // Cache de 1 hora: respostas rápidas e menos pedidos para a API
     res.setHeader("Cache-Control", "s-maxage=3600, stale-while-revalidate");
