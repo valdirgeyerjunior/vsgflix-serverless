@@ -90,6 +90,10 @@
 <dialog id="detalhes">
   <button class="fechar" id="btn-fechar" aria-label="Fechar">✕</button>
   <iframe id="video" title="Trailer" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+  <div id="sem-trailer" style="display:none;position:relative">
+    <img id="d-fundo" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block">
+    <p style="position:absolute;inset:auto 0 0 0;margin:0;padding:26px 16px 12px;background:linear-gradient(transparent,rgba(0,0,0,.85));font-weight:700">🎬 Sem trailer disponível para este título — veja abaixo onde assistir.</p>
+  </div>
   <video id="filme" controls playsinline style="display:none"></video>
   <div class="corpo">
     <h2 id="d-titulo"></h2>
@@ -327,6 +331,7 @@ async function abrirDetalhes(item) {
   const video = document.getElementById("video");
   video.src = "";
   video.style.display = "block";
+  document.getElementById("sem-trailer").style.display = "none";
   document.getElementById("filme").style.display = "none";
   dialogo.showModal();
 
@@ -338,7 +343,14 @@ async function abrirDetalhes(item) {
     const dados = await r.json();
     const trailer = (dados.results || []).find(v => v.site === "YouTube" && v.type === "Trailer")
                  || (dados.results || []).find(v => v.site === "YouTube");
-    if (trailer) video.src = "https://www.youtube-nocookie.com/embed/" + trailer.key + "?autoplay=1&rel=0";
+    if (trailer) {
+      video.src = "https://www.youtube-nocookie.com/embed/" + trailer.key + "?autoplay=1&rel=0";
+    } else {
+      video.style.display = "none";
+      const fundo = document.getElementById("d-fundo");
+      fundo.src = "https://image.tmdb.org/t/p/w780" + (item.backdrop_path || item.poster_path);
+      document.getElementById("sem-trailer").style.display = "block";
+    }
   } catch (e) { /* sem trailer, tudo bem */ }
 }
 function abrirGratis(f) {
@@ -347,6 +359,7 @@ function abrirGratis(f) {
   document.getElementById("d-ano").textContent = "· " + f.ano + " · " + f.genero;
   document.getElementById("d-sinopse").textContent = f.sinopse;
   document.getElementById("onde").innerHTML = "";
+  document.getElementById("sem-trailer").style.display = "none";
   const iframe = document.getElementById("video");
   iframe.src = "";
   iframe.style.display = "none";
