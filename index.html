@@ -22,17 +22,17 @@
   .busca input{flex:1;background:rgba(0,0,0,.7);border:1px solid #666;color:#fff;padding:12px 16px;border-radius:8px;font:inherit}
   .busca button{background:var(--vermelho);color:#fff;border:0;border-radius:8px;padding:12px 22px;font-weight:800}
   h1{font-size:2rem;margin:0 0 20px}
-  .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px 16px}
+  .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:20px 14px}
   .card{background:none;border:0;color:#fff;text-align:left;padding:0;transition:transform .25s}
   .card:hover{transform:scale(1.06)}
   .card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;display:block;background:#222}
   .card .nome{display:block;margin-top:8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nota{color:var(--verde);font-weight:800;font-size:.9rem}
   #aviso{color:var(--muted)}
-  dialog{border:0;border-radius:14px;background:#18181e;color:#fff;padding:0;width:min(94vw,680px);max-height:94vh;overflow:auto}
+  dialog{border:0;border-radius:14px;background:#18181e;color:#fff;padding:0;width:min(94vw,560px);max-height:92vh;overflow:auto;margin:auto}
   dialog::backdrop{background:rgba(0,0,0,.78)}
   dialog iframe{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
-  .corpo{padding:22px 30px 32px}
+  .corpo{padding:20px 24px 28px;font-size:.98rem;line-height:1.5}
   .corpo h2{margin:0 0 10px;font-size:1.9rem}
   .fechar{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(20,20,24,.9);color:#fff;z-index:2}
   dialog video{width:100%;aspect-ratio:16/9;background:#000;display:block}
@@ -46,7 +46,7 @@
   .chips button.ativo{background:var(--vermelho);color:#fff}
   #mais{display:block;margin:30px auto 0;background:var(--vermelho);color:#fff;border:0;border-radius:999px;padding:13px 34px;font-weight:800}
   footer{margin-top:44px;color:var(--muted);font-size:.9rem;border-top:1px solid #26262e;padding-top:22px}
-  @media(max-width:900px){
+  @media(max-width:1100px){
     #lateral{inset:0 0 auto 0;width:auto;padding:10px 12px;z-index:5}
     .logo{font-size:1.25rem;margin-bottom:8px}
     #lateral nav{flex-direction:row;overflow-x:auto;padding-bottom:2px}
